@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minecraft Jukebox</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Fonte pixelada clássica do Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <div class="jukebox-container">
+        <h1>MINECRAFT JUKEBOX</h1>
+
+        <!-- Barra do usuário logado -->
+        <div class="user-bar" id="user-bar" hidden>
+            <span id="user-name"></span>
+            <button type="button" id="logout-btn" class="mc-btn small-btn">SAIR</button>
+        </div>
+        
+        <!-- Visor da Jukebox -->
+        <div class="screen">
+            <div class="disc-container">
+                <div class="disc" id="disc"></div>
+            </div>
+            <div class="track-info">
+                <span id="track-title">Selecione um disco</span>
+                <span id="track-author">Bloco de Música</span>
+            </div>
+        </div>
+
+        <!-- Barra de Progresso e Tempo -->
+        <div class="progress-container">
+            <input type="range" id="progress-bar" value="0" min="0" max="100" step="1">
+            <div class="time-info">
+                <span id="current-time">0:00</span>
+                <span id="duration">0:00</span>
+            </div>
+        </div>
+
+        <!-- Controles estilo Inventário -->
+        <div class="controls">
+            <button id="prev-btn" class="mc-btn">⏮</button>
+            <button id="play-btn" class="mc-btn">▶</button>
+            <button id="next-btn" class="mc-btn">⏭</button>
+        </div>
+
+        <!-- Controle de Volume -->
+        <div class="volume-container">
+            <span>🔊</span>
+            <input type="range" id="volume-bar" value="1" min="0" max="1" step="0.05">
+        </div>
+
+        <!-- Lista de Discos de Música (Music Discs) -->
+        <div class="playlist">
+            <h3>DISCOS DISPONÍVEIS</h3>
+            <ul id="playlist-ul">
+                <!-- Os itens serão injetados via JavaScript -->
+            </ul>
+        </div>
+
+        <!-- Login / Cadastro (visível apenas deslogado) -->
+        <div class="admin-panel" id="auth-panel" hidden>
+            <h3 id="auth-title">ENTRAR</h3>
+            <form id="auth-form" class="mc-form" novalidate>
+                <input type="text" id="auth-name" placeholder="Seu nome (ex: Steve)" maxlength="30" autocomplete="nickname" hidden>
+                <input type="email" id="auth-email" placeholder="E-mail" maxlength="254" autocomplete="email" required>
+                <input type="password" id="auth-password" placeholder="Senha (mín. 8 caracteres)" maxlength="72" autocomplete="current-password" required>
+                <p class="form-error" id="auth-error" role="alert" hidden></p>
+                <button type="submit" class="mc-btn submit-btn" id="auth-submit">ENTRAR</button>
+                <button type="button" class="link-btn" id="auth-toggle">Não tem conta? Criar conta</button>
+            </form>
+        </div>
+
+        <!-- Painel de Cadastro de discos (visível apenas logado) -->
+        <div class="admin-panel" id="track-panel" hidden>
+            <h3>CADASTRAR NOVO DISCO</h3>
+            <form id="add-track-form" class="mc-form">
+                <input type="text" id="new-title" placeholder="Nome da Música (ex: C418 - Pigstep)" maxlength="100" required>
+                <input type="text" id="new-author" placeholder="Autor (ex: Lena Raine)" maxlength="100" required>
+                <input type="url" id="new-src" placeholder="Link do Áudio (.mp3 ou .ogg)" required>
+                <button type="submit" class="mc-btn submit-btn">INSERIR DISCO</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Elemento de áudio HTML5 -->
+    <audio id="audio-player"></audio>
+
+    <script src="script.js"></script>
+</body>
+</html>
