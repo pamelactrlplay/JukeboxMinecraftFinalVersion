@@ -1,65 +1,60 @@
-const sqlite3 = require('sqlite3').verbose();
-const { dbPath } = require('./env');
+const { createClient } = require('@libsql/client');
 
-const db = new sqlite3.Database(dbPath);
+// Se existir TURSO_DATABASE_URL, conecta na nuvem; caso contrário, usa arquivo local para testes
+const client = createClient({
+  url: process.env.TURSO_DATABASE_URL || 'file:./jukebox.db',
+  authToken: process.env.TURSO_AUTH_TOKEN,
+});
 
-// Versões com Promise dos métodos callback do sqlite3
-const run = (sql, params = []) =>
-    new Promise((resolve, reject) => {
-        db.run(sql, params, function (err) {
-            if (err) return reject(err);
-            resolve({ lastID: this.lastID, changes: this.changes });
-        });
-    });
-
-const get = (sql, params = []) =>
-    new Promise((resolve, reject) => {
-        db.get(sql, params, (err, row) => (err ? reject(err) : resolve(row)));
-    });
-
-const all = (sql, params = []) =>
-    new Promise((resolve, reject) => {
-        db.all(sql, params, (err, rows) => (err ? reject(err) : resolve(rows)));
-    });
-
-const DEFAULT_TRACKS = [
-    ['C418 - Sweden', 'Minecraft', 'https://actions.google.com/sounds/v1/ambiences/rain_heavy.ogg'],
-    ['C418 - Wet Hands', 'Minecraft', 'https://actions.google.com/sounds/v1/weather/wind_gusts.ogg'],
-];
-
-// Cria tabelas, migra bancos antigos e popula os discos padrão
-async function init() {
-    await run('PRAGMA foreign_keys = ON');
-
-    await run(`CREATE TABLE IF NOT EXISTS users (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        name TEXT NOT NULL,
-        email TEXT NOT NULL UNIQUE,
-        password_hash TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
-        created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-    )`);
-
-    await run(`CREATE TABLE IF NOT EXISTS tracks (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        title TEXT NOT NULL,
-        author TEXT NOT NULL,
-        src TEXT NOT NULL,
-        user_id INTEGER REFERENCES users(id) ON DELETE SET NULL
-    )`);
-
-    // Migração: bancos criados antes da autenticação não têm user_id
-    const columns = await all('PRAGMA table_info(tracks)');
-    if (!columns.some((c) => c.name === 'user_id')) {
-        await run('ALTER TABLE tracks ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL');
+// Wrapper compatível com chamadas estilo sqlite3 (Promises e Callbacks)
+const db = {
+  async run(sql, params = [], callback) {
+    try {
+      const result = await client.execute({ sql, args: params });
+      const info = {
+        lastID: Number(result.lastInsertRowid || 0),
+        changes: result.rowsAffected,
+      };
+      if (callback) callback.call(info, null);
+      return info;
+    } catch (err) {
+      if (callback) return callback(err);
+      throw err;
     }
+  },
 
-    const { count } = await get('SELECT COUNT(*) AS count FROM tracks');
-    if (count === 0) {
-        for (const track of DEFAULT_TRACKS) {
-            await run('INSERT INTO tracks (title, author, src) VALUES (?, ?, ?)', track);
-        }
+  async get(sql, params = [], callback) {
+    try {
+      const result = await client.execute({ sql, args: params });
+      const row = result.rows[0] || undefined;
+      if (callback) callback(null, row);
+      return row;
+    } catch (err) {
+      if (callback) return callback(err);
+      throw err;
     }
-}
+  },
 
-module.exports = { db, run, get, all, init };
+  async all(sql, params = [], callback) {
+    try {
+      const result = await client.execute({ sql, args: params });
+      if (callback) callback(null, result.rows);
+      return result.rows;
+    } catch (err) {
+      if (callback) return callback(err);
+      throw err;
+    }
+  },
+
+  async exec(sql, callback) {
+    try {
+      await client.executeMultiple(sql);
+      if (callback) callback(null);
+    } catch (err) {
+      if (callback) return callback(err);
+      throw err;
+    }
+  },
+};
+
+module.exports = db;
